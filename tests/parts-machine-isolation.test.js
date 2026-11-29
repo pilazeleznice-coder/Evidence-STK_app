@@ -10,8 +10,8 @@ function moduleWithDom(){
   addEventListener(type,fn){handlers[type]=fn;},
   body:{append(){}},
   createElement(){
-   const summary={textContent:''},buttons=[{disabled:false},{disabled:false}];
-   dialog={innerHTML:'',open:false,scrollTop:0,dataset:{},rows:[],summary,buttons,listeners:{},setAttribute(){},addEventListener(type,fn){this.listeners[type]=fn;},showModal(){this.open=true;},querySelector(selector){return selector==='[data-purchase-summary]'?summary:selector==='[data-error]'?{hidden:true}:{focus(){}};},querySelectorAll(selector){return selector==='[data-purchase-row]'?this.rows:selector.includes('purchase-csv')?buttons:[];}};
+   const summary={textContent:''},buttons=[{disabled:false},{disabled:false}],filters={machine:{value:''},section:{value:'',disabled:true,innerHTML:''},type:{value:''},stock:{value:''},search:{value:''},visible:{textContent:''},empty:{hidden:true}};
+   dialog={innerHTML:'',open:false,scrollTop:0,dataset:{},rows:[],summary,buttons,filters,listeners:{},setAttribute(){},addEventListener(type,fn){this.listeners[type]=fn;},showModal(){this.open=true;},querySelector(selector){const match=selector.match(/^\[data-purchase-filter="(\w+)"\]$/);return match?filters[match[1]]:selector==='[data-purchase-search]'?filters.search:selector==='[data-purchase-visible]'?filters.visible:selector==='[data-purchase-empty]'?filters.empty:selector==='[data-purchase-summary]'?summary:selector==='[data-error]'?{hidden:true}:{focus(){}};},querySelectorAll(selector){return selector==='[data-purchase-row]'?this.rows:selector==='[data-purchase-filter],[data-purchase-search]'?[filters.machine,filters.section,filters.type,filters.stock,filters.search]:selector.includes('purchase-csv')?buttons:[];}};
    return dialog;
   }
  };
@@ -92,4 +92,32 @@ test('purchase list starts unchecked and offers needed quantity, stock, supplier
  assert.match(ui.dialog().summary.textContent,/Vybráno 1 položka/);
  assert.match(ui.dialog().summary.textContent,/630,00/);
  assert.equal(ui.dialog().buttons[0].disabled,false);
+});
+test('purchase filters by machine, section, type and stock while keeping checked items',async()=>{
+ const ui=moduleWithDom();
+ const parts=[
+  {id:'p1',name:'Řemen',typeId:'type:belts',machineIds:['m1'],sectionIds:['s1'],stock:0,needed:2,unit:'ks',status:'active',links:[],barcodes:[]},
+  {id:'p2',name:'Olej',typeId:'type:oils',machineIds:['m2'],sectionIds:['s2'],stock:5,needed:1,unit:'l',status:'ordered',links:[],barcodes:[]}
+ ];
+ ui.api.setSnapshot({parts,partCategories:[{id:'m1',kind:'machine',name:'Pila'},{id:'m2',kind:'machine',name:'Kompresor'},{id:'s1',kind:'section',machineId:'m1',name:'Motor'},{id:'s2',kind:'section',machineId:'m2',name:'Hydraulika'}],vehicles:[]});
+ ui.api.render(ui.root);
+ assert.match(ui.root.innerHTML,/class="parts-primary-actions"/);
+ assert.match(ui.root.innerHTML,/data-action="new-part"/);
+ ui.click('purchase-list');
+ assert.match(ui.dialog().innerHTML,/data-purchase-filter="machine"/);
+ const checked={checked:true},quantity={value:'2'};
+ const row=id=>({dataset:{purchaseRow:id},hidden:false,querySelector(selector){return selector==='[data-purchase-check]'?checked:quantity;}});
+ const first=row('p1'),second=row('p2');ui.dialog().rows.push(first,second);
+ const change=async(kind,value)=>{const field=ui.dialog().filters[kind];field.value=value;field.dataset={purchaseFilter:kind};await ui.dialog().listeners.change({target:{...field,matches:selector=>selector==='[data-purchase-filter]'}});};
+ await change('machine','m1');assert.equal(first.hidden,false);assert.equal(second.hidden,true);
+ assert.match(ui.dialog().filters.section.innerHTML,/Motor/);
+ assert.doesNotMatch(ui.dialog().filters.section.innerHTML,/Hydraulika/);
+ await change('section','s1');assert.equal(first.hidden,false);assert.equal(second.hidden,true);
+ await change('type','type:oils');assert.equal(first.hidden,true);assert.equal(second.hidden,true);
+ await change('type','');await change('stock','out');assert.equal(first.hidden,false);assert.equal(second.hidden,true);
+ assert.equal(checked.checked,true);
+ assert.equal(ui.dialog().filters.visible.textContent,'Zobrazeno 1 z 2 dílů');
+ await ui.dialog().listeners.click({target:{closest(){return {dataset:{action:'purchase-clear'}};}}});
+ assert.equal(first.hidden,false);assert.equal(second.hidden,false);
+ assert.equal(checked.checked,true);
 });
