@@ -5,21 +5,23 @@ const path=require('node:path');
 const vm=require('node:vm');
 
 function moduleWithDom(){
- let dialog;
+ let dialog;const handlers={};
  const document={
-  addEventListener(){},
+  addEventListener(type,fn){handlers[type]=fn;},
   body:{append(){}},
   createElement(){
-   dialog={innerHTML:'',open:false,scrollTop:0,dataset:{},setAttribute(){},addEventListener(){},showModal(){this.open=true;},querySelector(){return {focus(){}};}};
+   const summary={textContent:''},buttons=[{disabled:false},{disabled:false}];
+   dialog={innerHTML:'',open:false,scrollTop:0,dataset:{},rows:[],summary,buttons,listeners:{},setAttribute(){},addEventListener(type,fn){this.listeners[type]=fn;},showModal(){this.open=true;},querySelector(selector){return selector==='[data-purchase-summary]'?summary:selector==='[data-error]'?{hidden:true}:{focus(){}};},querySelectorAll(selector){return selector==='[data-purchase-row]'?this.rows:selector.includes('purchase-csv')?buttons:[];}};
    return dialog;
   }
  };
  const window={};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../purchase-list.js'),'utf8'),{window,Intl,URL,Date});
  const code=fs.readFileSync(path.join(__dirname,'../parts-module.js'),'utf8');
  vm.runInNewContext(code,{document,window,structuredClone,Intl,URL,crypto:globalThis.crypto});
  const result={textContent:'',innerHTML:''},cards={innerHTML:''};
  const root={innerHTML:'',isConnected:false,querySelector(selector){return selector==='[data-parts-cards]'?cards:result;}};
- return {api:window.STKParts,root,cards,dialog:()=>dialog};
+ return {api:window.STKParts,root,cards,dialog:()=>dialog,click:action=>handlers.click({target:{closest(){return {dataset:{action}};}}})};
 }
 
 test('machine choices and filters use only categories added to the parts inventory',()=>{
@@ -70,4 +72,24 @@ test('machine sections appear only under their parent and are shown on the card 
  assert.match(ui.dialog().innerHTML,/Sekce vybraných strojů/);
  assert.match(ui.dialog().innerHTML,/name="sectionId" value="s1" checked/);
  assert.doesNotMatch(ui.dialog().innerHTML,/name="sectionId" value="s2"/);
+});
+test('purchase list starts unchecked and offers needed quantity, stock, supplier and export controls',async()=>{
+ const ui=moduleWithDom();
+ ui.api.setSnapshot({parts:[{id:'p1',name:'Řemen',typeId:'type:belts',machineIds:['m1'],sectionIds:['s1'],spec:'SPA 1250',needed:2,stock:1,price:210,unit:'ks',status:'active',links:[{name:'Dodavatel',url:'https://example.com'}],barcodes:[]}],partCategories:[{id:'m1',kind:'machine',name:'Pila'},{id:'s1',kind:'section',machineId:'m1',name:'Motor'}],vehicles:[]});
+ ui.click('purchase-list');
+ const html=ui.dialog().innerHTML;
+ assert.match(html,/Nákupní seznam/);
+ assert.match(html,/type="checkbox" data-purchase-check id="purchase-p1" aria-label/);
+ assert.match(html,/value="2" min="1" step="1" aria-label="Koupit Řemen/);
+ assert.match(html,/Potřebné na opravu: 2 ks/);
+ assert.match(html,/Na skladě: 1 ks/);
+ assert.match(html,/Pila › Motor/);
+ assert.match(html,/href="https:\/\/example\.com\/"/);
+ assert.equal(ui.dialog().buttons[0].disabled,true);
+ const checked={checked:true},quantity={value:'3'};
+ ui.dialog().rows.push({dataset:{purchaseRow:'p1'},querySelector(selector){return selector==='[data-purchase-check]'?checked:quantity;}});
+ await ui.dialog().listeners.change({target:{name:'purchase',matches:selector=>selector==='[data-purchase-check],[data-purchase-quantity]'}});
+ assert.match(ui.dialog().summary.textContent,/Vybráno 1 položka/);
+ assert.match(ui.dialog().summary.textContent,/630,00/);
+ assert.equal(ui.dialog().buttons[0].disabled,false);
 });
