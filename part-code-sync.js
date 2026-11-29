@@ -5,6 +5,10 @@ const barcode=()=>window.STKBarcode;
 const client=()=>window.STKCloud?.client;
 const machineName=(id,categories,vehicles)=>categories.find(x=>x.kind==='machine'&&x.id===id)?.name||
  (id.startsWith('vehicle:')?vehicles.find(x=>'vehicle:'+x.id===id)?.name||'Původní vazba STK':'Dříve přiřazené zařízení');
+const machineWithSections=(id,part,categories,vehicles)=>{
+ const sectionNames=categories.filter(x=>x.kind==='section'&&x.machineId===id&&(part.sectionIds||[]).includes(x.id)).map(x=>x.name);
+ return machineName(id,categories,vehicles)+(sectionNames.length?' › '+sectionNames.join(', '):'');
+};
 async function smallPhoto(source){
  if(!source)return null;
  const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=source;});
@@ -18,7 +22,7 @@ async function snapshot(part,categories,vehicles){return {
   'type:pulleys':'Řemenice','type:belts':'Řemeny','type:pressure-switches':'Tlakové spínače',
   'type:bearings':'Ložiska','type:oils':'Oleje a maziva','type:filters':'Filtry'
  })[part.typeId]||'Nezařazeno',
- machines:part.machineIds.map(x=>machineName(x,categories,vehicles)),spec:part.spec||'',note:part.note||'',
+ machines:part.machineIds.map(x=>machineWithSections(x,part,categories,vehicles)),spec:part.spec||'',note:part.note||'',
  needed:part.needed,stock:part.stock,price:part.price,unit:part.unit||'ks',status:part.status,
  links:part.links.map(x=>({name:x.name,url:x.url})),barcodes:part.barcodes||[],
  photo:await smallPhoto(part.photo),created:part.created

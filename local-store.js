@@ -29,15 +29,21 @@ function validInventory(data){
  const ids=new Set(),categories=new Set();
  const partCategories=data.partCategories.map(item=>{
   if(!item||typeof item.id!=='string'||!item.id||categories.has(item.id)||
-   !['machine','type'].includes(item.kind)||typeof item.name!=='string'||!item.name.trim())
+   !['machine','type','section'].includes(item.kind)||typeof item.name!=='string'||!item.name.trim()||
+   (item.kind==='section'&&(typeof item.machineId!=='string'||!item.machineId)))
    throw Error('Kategorie dílů je poškozená. Nic nebylo přepsáno.');
   categories.add(item.id);
   return clone(item);
  });
+ const byId=new Map(partCategories.map(item=>[item.id,item]));
+ if(partCategories.some(item=>item.kind==='section'&&byId.get(item.machineId)?.kind!=='machine'))
+  throw Error('Sekce nemá platný stroj. Nic nebylo přepsáno.');
  const parts=data.parts.map(item=>{
   if(!item||typeof item.id!=='string'||!item.id||ids.has(item.id)||
    typeof item.name!=='string'||!item.name.trim()||typeof item.typeId!=='string'||
    !Array.isArray(item.machineIds)||item.machineIds.some(x=>typeof x!=='string')||
+   (item.sectionIds!==undefined&&(!Array.isArray(item.sectionIds)||item.sectionIds.some(id=>
+    typeof id!=='string'||byId.get(id)?.kind!=='section'||!item.machineIds.includes(byId.get(id).machineId))))||
    (item.scannerCode!=null&&!/^\d{8}$/.test(item.scannerCode))||
    (item.scannerPending!=null&&typeof item.scannerPending!=='boolean')||
    !Object.hasOwn(UNITS,item.unit??'ks')||!validQuantity(item.stock,item.unit??'ks',false)||!validQuantity(item.needed,item.unit??'ks',true)||

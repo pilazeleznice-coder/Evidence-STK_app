@@ -55,3 +55,19 @@ test('an older vehicle link remains visible and selected only on its existing pa
  assert.match(ui.dialog().innerHTML,/Starší přiřazení tohoto dílu/);
  assert.match(ui.dialog().innerHTML,/value="vehicle:v1" checked/);
 });
+test('machine sections appear only under their parent and are shown on the card and filter',()=>{
+ const ui=moduleWithDom();
+ const part={id:'belt',name:'Řemen motoru',typeId:'type:belts',machineIds:['m1'],sectionIds:['s1'],stock:2,needed:1,status:'active',links:[],barcodes:[]};
+ ui.api.setSnapshot({vehicles:[],partCategories:[
+  {id:'m1',kind:'machine',name:'Pila'}, {id:'m2',kind:'machine',name:'Kompresor'},
+  {id:'s1',kind:'section',machineId:'m1',name:'Motor'},
+  {id:'s2',kind:'section',machineId:'m2',name:'Hydraulika'}],parts:[part]});
+ ui.api.render(ui.root);
+ assert.match(ui.root.innerHTML,/Přidat sekci stroje/);
+ assert.match(ui.root.innerHTML,/Sekce stroje<select data-filter="section" disabled/);
+ assert.match(ui.cards.innerHTML,/Pila › Motor/);
+ ui.api.form('belt');
+ assert.match(ui.dialog().innerHTML,/Sekce vybraných strojů/);
+ assert.match(ui.dialog().innerHTML,/name="sectionId" value="s1" checked/);
+ assert.doesNotMatch(ui.dialog().innerHTML,/name="sectionId" value="s2"/);
+});

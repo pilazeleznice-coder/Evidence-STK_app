@@ -1,8 +1,8 @@
-const CACHE='pila-evidence-stk-v28';
+const CACHE='pila-evidence-stk-v29';
 const BASE=new URL('./',self.location).href;
 const FILES=[
- './','index.html','local-store.js?v=15','parts-module.css?v=5',
- 'barcode-128.js?v=1','part-code-sync.js?v=1','parts-module.js?v=7',
+ './','index.html','local-store.js?v=16','parts-module.css?v=6',
+ 'barcode-128.js?v=1','part-code-sync.js?v=2','parts-module.js?v=8',
  'spz-ocr.js?v=4','vehicle-catalog.js?v=18','document-scanner.js?v=10',
  'vehicle-catalog.json?v=16','vendor/supabase-2.117.3.js',
  'cloud-config.js?v=6','sync-model.js?v=6','cloud-sync.js?v=15',
