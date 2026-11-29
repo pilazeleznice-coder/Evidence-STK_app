@@ -24,11 +24,11 @@ test('part code stores every form field as an owner-scoped scanner record',async
  };}};
  const window={STKBarcode:{svg:code=>'<svg>'+code+'</svg>',randomCode:()=> '12345678'},STKCloud:{client:db,scannerSession:async()=>({user:{id:'owner-1'}})}};
  vm.runInNewContext(read('part-code-sync.js'),{window,URL,Image:class{},document:{},Date});
- const part={id:'p1',scannerCode:'48271936',name:'Řemen',typeId:'type:belts',machineIds:['m1'],spec:'SPA 1250',note:'Zkontrolovat profil',needed:2,stock:4,price:210,unit:'ks',status:'active',links:[{name:'Dodavatel',url:'https://example.com'}],barcodes:['P-12'],photo:null,created:'2026-11-24T10:00:00Z'};
- assert.equal(await window.STKPartCodes.publish(part,[{id:'m1',kind:'machine',name:'Pila 1'}],[]),'48271936');
+ const part={id:'p1',scannerCode:'48271936',name:'Řemen',typeId:'type:belts',machineIds:['m1'],sectionIds:['s1'],spec:'SPA 1250',note:'Zkontrolovat profil',needed:2,stock:4,price:210,unit:'ks',status:'active',links:[{name:'Dodavatel',url:'https://example.com'}],barcodes:['P-12'],photo:null,created:'2026-11-24T10:00:00Z'};
+ assert.equal(await window.STKPartCodes.publish(part,[{id:'m1',kind:'machine',name:'Pila 1'},{id:'s1',kind:'section',machineId:'m1',name:'Motor'}],[]),'48271936');
  assert.equal(inserted.owner_id,'owner-1');assert.equal(inserted.template_key,'part');
  assert.equal(inserted.part_data.name,'Řemen');assert.equal(inserted.part_data.type,'Řemeny');
- assert.deepEqual(Array.from(inserted.part_data.machines),['Pila 1']);
+ assert.deepEqual(Array.from(inserted.part_data.machines),['Pila 1 › Motor']);
  assert.equal(inserted.part_data.spec,'SPA 1250');assert.equal(inserted.part_data.needed,2);
  assert.equal(inserted.part_data.stock,4);assert.equal(inserted.part_data.price,210);
  assert.equal(inserted.part_data.note,'Zkontrolovat profil');

@@ -22,6 +22,18 @@ test('inventory accepts fractional litres and keeps older records without a unit
   assert.throws(()=>inventory(invalid),/poškozený/);
  }
 });
+test('sections belong to an existing machine and only its parts can use them',()=>{
+ const data=sample();data.partCategories.push({id:'s1',kind:'section',machineId:'m1',name:'Motor'});
+ data.parts[0].machineIds.push('m1');data.parts[0].sectionIds=['s1'];
+ assert.deepEqual(Array.from(inventory(data).parts[0].sectionIds),['s1']);
+ const withoutMachine=structuredClone(data);withoutMachine.parts[0].machineIds=['vehicle:v1'];
+ assert.throws(()=>inventory(withoutMachine),/Záznam dílu je poškozený/);
+ const wrongParent=structuredClone(data);wrongParent.partCategories.at(-1).machineId='missing';
+ assert.throws(()=>inventory(wrongParent),/Sekce nemá platný stroj/);
+ const wrongSection=structuredClone(data);wrongSection.parts[0].sectionIds=['missing'];
+ assert.throws(()=>inventory(wrongSection),/Záznam dílu je poškozený/);
+ const legacy=sample();assert.equal(inventory(legacy).parts[0].sectionIds,undefined);
+});
 test('namespaced parts coexist with vehicles and resolve simultaneous edits',()=>{
  const state=sync.empty('owner'),vehicle={kind:'vehicle',id:'v1',payload:{id:'v1',name:'Traktor',spz:'A1'}},part={kind:'setting',id:'parts:part:p1',payload:sample().parts[0]},category={kind:'setting',id:'parts:category:m1',payload:sample().partCategories[0]};
  const records={[sync.key(vehicle.kind,vehicle.id)]:vehicle,[sync.key(part.kind,part.id)]:part,[sync.key(category.kind,category.id)]:category};
