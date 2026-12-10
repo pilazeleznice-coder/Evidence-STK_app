@@ -1,9 +1,9 @@
-const CACHE='pila-evidence-stk-v31';
+const CACHE='pila-evidence-stk-v32';
 const BASE=new URL('./',self.location).href;
 const FILES=[
  './','index.html','local-store.js?v=16','parts-module.css?v=8',
  'barcode-128.js?v=1','part-code-sync.js?v=2','purchase-list.js?v=1','parts-module.js?v=10',
- 'spz-ocr.js?v=4','vehicle-catalog.js?v=18','document-scanner.js?v=10',
+ 'spz-ocr.js?v=4','vehicle-catalog.js?v=18','document-scanner.js?v=10','vehicle-expenses.js?v=1',
  'vehicle-catalog.json?v=16','vendor/supabase-2.117.3.js',
  'cloud-config.js?v=6','sync-model.js?v=6','cloud-sync.js?v=15',
  'brand-logos/manitou.png','brand-logos/john-deere.svg',
